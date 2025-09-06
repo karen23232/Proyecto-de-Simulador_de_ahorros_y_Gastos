@@ -1,0 +1,42 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "1234"
+      POSTGRES_DB: simulador
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./db/backup:/docker-entrypoint-initdb.d:ro
+
+  users-service:
+    build: ./users-service
+    environment:
+      PORT: "3001"
+      DB_USER: postgres
+      DB_PASSWORD: "1234"
+      DB_NAME: simulador
+      DB_HOST: postgres
+      DB_PORT: "5432"
+    depends_on:
+      - postgres
+    ports:
+      - "3001:3001"
+
+  api-gateway:
+    build: ./api-gateway
+    environment:
+      PORT: "3000"
+      USERS_URL: http://users-service:3001
+    depends_on:
+      - users-service
+    ports:
+      - "3000:3000"
+
+volumes:
+  db_data:

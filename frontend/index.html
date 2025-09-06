@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador de Finanzas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+   
+  <style>
+    /* Barra lateral */
+    #sidebar {
+      position: fixed;
+      top: 56px; /* deja libre el navbar */
+      left: -250px;
+      width: 250px;
+      height: 100%;
+      background: #1c1c1c;
+      color: #fff;
+      transition: left 0.3s ease;
+      padding-top: 20px;
+      z-index: 1040; /* debajo del navbar */
+    }
+    #sidebar.active {
+      left: 0;
+    }
+    #sidebar a {
+      display: block;
+      color: #fff;
+      padding: 10px 20px;
+      text-decoration: none;
+    }
+    #sidebar a:hover {
+      background: #333;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-dark bg-dark fixed-top">
+    <div class="container-fluid">
+      <!-- Nombre de la página con toggle -->
+      <span class="navbar-brand mb-0 h1" id="toggleSidebar" style="cursor:pointer;">
+        💰 FinanzasApp
+      </span>
+      <div>
+        <button class="btn btn-outline-light me-2" data-bs-toggle="modal" data-bs-target="#login">Login</button>
+        <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#registro">Registro</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Barra lateral -->
+  <div id="sidebar">
+    <a href="#inicio">Inicio</a>
+    <a href="#mision">Misión y Visión</a>
+    <a href="#funciona">Cómo Funciona</a>
+    <a href="#simulador">Simulador</a>
+    <a href="#videos">Videos</a>
+    <a href="#blog">Blog</a>
+    <a href="#comentarios">Comentarios</a>
+  </div>
+
+<!-- Contenido -->
+<div class="content" style="margin-top:70px;">
+
+  <!-- Dashboard y Niveles -->
+<section id="dashboard" class="py-5 bg-light">
+  <div class="container text-center">
+    <!-- Título principal -->
+    <h2 class="mb-4">Dashboard Financiero</h2>
+    <p class="mb-5">Selecciona tu nivel financiero para personalizar tu experiencia y acceder a contenido adecuado a tus conocimientos:</p>
+
+    <!-- Botón principal -->
+    <div class="mb-4">
+      <a href="file:///C:/Users/1526d/Downloads/Simulador%20de%20Gastos%20y%20Ahorros%20(2)%20(2prueba)/frontend/dashboard.html" class="btn btn-primary btn-lg px-5 py-3 shadow-lg">
+        💼 Ir al Dashboard
+      </a>
+    </div>
+
+
+  <!-- Misión y Visión -->
+  <section id="mision-vision" class="py-5">
+    <div class="container text-center">
+      <h2 class="mb-4">Nuestra Misión y Visión</h2>
+      <p><strong>Misión:</strong> Ayudarte a tener un mejor control de tus ingresos y gastos.</p>
+      <p><strong>Visión:</strong> Convertirnos en la plataforma líder en educación financiera para jóvenes y adultos.</p>
+    </div>
+  </section>
+
+  <!-- Cómo funciona -->
+  <section id="como-funciona" class="py-5 bg-light">
+    <div class="container">
+      <h2 class="text-center mb-5">Cómo Funciona</h2>
+      <div class="row">
+        <div class="col-md-4 text-center">
+          <h5>1. Ingresa tus datos</h5>
+          <p>Escribe tus ingresos y gastos mensuales.</p>
+        </div>
+        <div class="col-md-4 text-center">
+          <h5>2. Calcula</h5>
+          <p>Obtén cuánto puedes ahorrar y en cuánto tiempo cumplirás tu meta.</p>
+        </div>
+        <div class="col-md-4 text-center">
+          <h5>3. Planifica</h5>
+          <p>Organiza tus finanzas con base en los resultados.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  
+<script>
+// Factory mejorado para crear monedas con tasas de cambio
+class MonedaFactory {
+  constructor(simbolo, codigo, nombre, tasaCambio) {
+    this.simbolo = simbolo;
+    this.codigo = codigo;
+    this.nombre = nombre;
+    this.tasaCambio = tasaCambio;
+  }
+
+  formatearMonto(monto) {
+    return new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: this.codigo,
+      minimumFractionDigits: 2
+    }).format(monto);
+  }
+
+  convertirDesdeUSD(montoUSD) {
+    return montoUSD * this.tasaCambio;
+  }
+
+  convertirAUSD(montoLocal) {
+    return montoLocal / this.tasaCambio;
+  }
+}
+
+// Factories específicas para cada moneda con tasas de cambio actualizadas
+const factoryMonedas = {
+  COP: new MonedaFactory('$', 'COP', 'Peso Colombiano', 4000),
+  USD: new MonedaFactory('$', 'USD', 'Dólar Estadounidense', 1),
+  EUR: new MonedaFactory('€', 'EUR', 'Euro', 0.85)
+};
+
+let monedaActual = 'COP';
+
+function seleccionarMoneda(codigo) {
+  monedaActual = codigo;
+  document.getElementById('monedaActual').textContent = codigo;
+  actualizarSimboloMoneda();
+  convertirValores(codigo);
+}
+
+function actualizarSimboloMoneda() {
+  const factory = factoryMonedas[monedaActual];
+  const simbolos = document.querySelectorAll('[id^="simboloMoneda"]');
+  simbolos.forEach(elemento => {
+    elemento.textContent = factory.simbolo;
+  });
+}
+
+function convertirValores(nuevaMoneda) {
+  const campos = ['ingresos', 'gastos', 'meta'];
+  const monedaAnterior = factoryMonedas[monedaActual];
+  const nuevaMonedaFactory = factoryMonedas[nuevaMoneda];
+
+  campos.forEach(campo => {
+    const input = document.getElementById(campo);
+    if (input.value) {
+      // Primero convertimos a USD como moneda base
+      const valorUSD = monedaAnterior.convertirAUSD(parseFloat(input.value));
+      // Luego convertimos a la nueva moneda
+      const valorConvertido = nuevaMonedaFactory.convertirDesdeUSD(valorUSD);
+      input.value = valorConvertido.toFixed(2);
+    }
+  });
+}
+
+function calcular() {
+  const ingresos = parseFloat(document.getElementById('ingresos').value);
+  const gastos = parseFloat(document.getElementById('gastos').value);
+  const meta = parseFloat(document.getElementById('meta').value);
+  const factory = factoryMonedas[monedaActual];
+
+  if (ingresos && gastos && meta) {
+    const ahorroPosible = ingresos - gastos;
+    const mesesNecesarios = Math.ceil(meta / ahorroPosible);
+    const resultado = document.getElementById('resultado');
+
+    if (ahorroPosible > 0) {
+      resultado.innerHTML = `
+        <div class="alert alert-success">
+          <h5>Resultados en ${factory.nombre}</h5>
+          <p>Ahorro mensual posible: ${factory.formatearMonto(ahorroPosible)}</p>
+          <p>Meta de ahorro: ${factory.formatearMonto(meta)}</p>
+          <p>Tiempo estimado: ${mesesNecesarios} meses</p>
+        </div>`;
+    } else {
+      resultado.innerHTML = `
+        <div class="alert alert-warning">
+          <h5>¡Atención!</h5>
+          <p>Tus gastos (${factory.formatearMonto(gastos)}) son mayores que tus ingresos (${factory.formatearMonto(ingresos)}).</p>
+          <p>Necesitas reducir gastos o aumentar ingresos.</p>
+        </div>`;
+    }
+    resultado.style.display = 'block';
+  } else {
+    alert('Por favor, completa todos los campos con valores válidos.');
+  }
+}
+
+// Inicializar al cargar la página
+document.addEventListener('DOMContentLoaded', () => {
+  actualizarSimboloMoneda();
+});
+</script>
+
+  <!-- Galería -->
+  <div class="mt-5">
+    <div class="row">
+      <div class="col-md-4">
+        <img src="https://www.culmia.com/blog/wp-content/uploads/2023/12/Culmia-ahorrar-en-casa-2024-03.jpg" class="img-fluid rounded mb-3 galeria-img" alt="Imagen 1">
+      </div>
+      <div class="col-md-4">
+        <img src="https://st3.idealista.com/news/archivos/styles/amp_1200x675_16_9/public/2022-01/dl_a01841558_2.jpg" class="img-fluid rounded mb-3 galeria-img" alt="Imagen 2">
+      </div>
+      <div class="col-md-4">
+        <img src="https://blogs.unsw.edu.au/nowideas/files/2016/06/reducir-gastos.jpg" class="img-fluid rounded mb-3 galeria-img" alt="Imagen 3">
+      </div>
+    </div>
+  </div>
+</section>
+
+ <!-- Videos -->
+ <section id="videos" class="py-5">
+  <div class="container">
+    <h2 class="text-center mb-5">Videos Recomendados</h2>
+    <div class="row">
+      <!-- Video 1 -->
+      <div class="col-md-4 mb-3">
+        <div class="video-box">
+          <iframe width="100%" height="250" src="https://www.youtube.com/embed/vnw9ESPEOGc" 
+                  title="Video 1" frameborder="0" 
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                  allowfullscreen>
+          </iframe>
+        </div>
+      </div>
+
+      <!-- Video 2 -->
+      <div class="col-md-4 mb-3">
+        <div class="video-box">
+          <iframe width="100%" height="250" src="https://www.youtube.com/embed/S4uVsDhjyl4" 
+                  title="Video 2" frameborder="0" 
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                  allowfullscreen>
+          </iframe>
+        </div>
+      </div>
+
+      <!-- Video 3 -->
+      <div class="col-md-4 mb-3">
+        <div class="video-box">
+          <iframe width="100%" height="250" src="https://www.youtube.com/embed/-sQ0dDx_lZo" 
+                  title="Video 3" frameborder="0" 
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                  allowfullscreen>
+          </iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+  <!-- Blog -->
+  <section id="blog" class="py-5 bg-light">
+    <div class="container">
+      <h2 class="text-center mb-5">Blog - Consejos Financieros</h2>
+      <div class="row">
+        <form id="buscadorBlog" class="d-flex mb-4">
+  <input type="search" class="form-control me-2" id="inputBusqueda" placeholder="Buscar en el blog...">
+  <button class="btn btn-outline-primary" type="submit">Buscar</button>
+</form>
+
+<script>
+document.getElementById("buscadorBlog").addEventListener("submit", e => {
+  e.preventDefault();
+  let filtro = document.getElementById("inputBusqueda").value.toLowerCase();
+  document.querySelectorAll("#blog .card").forEach(card => {
+    let texto = card.textContent.toLowerCase();
+    card.parentElement.style.display = texto.includes(filtro) ? "block" : "none";
+  });
+});
+</script>
+<div class="row">
+
+  <!-- Tarjeta 1 -->
+  <div class="col-md-4 mb-4">
+    <div class="card h-100 shadow-sm">
+      <img src="https://cdn-mx.comparabien.com/s3fs-public/styles/blog_page/public/field/image/budget_1.jpg.webp?itok=Qrk6W_cw" class="card-img-top" alt="Ahorro y presupuesto">
+      <div class="card-body">
+        <h5 class="card-title">Ahorro y presupuesto</h5>
+        <p class="card-text"><strong>Cómo crear un presupuesto efectivo:</strong>  
+        Usa la regla 50/30/20: 50% para necesidades, 30% para deseos, 20% para ahorro.</p>
+        <p class="card-text"><strong>Errores comunes al ahorrar:</strong>  
+        Gastar antes de planificar, no tener fondo de emergencia, usar tarjetas de crédito sin control.</p>
+        <p class="card-text"><strong>Métodos de ahorro:</strong>  
+        Ahorro automático, ahorro en sobres, desafíos de ahorro semanal.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tarjeta 2 -->
+  <div class="col-md-4 mb-4">
+    <div class="card h-100 shadow-sm">
+      <img src="data:image/jpeg;base64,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" class="card-img-top" alt="Inversión inteligente">
+      <div class="card-body">
+        <h5 class="card-title">Inversión inteligente</h5>
+        <p class="card-text"><strong>Tipos de inversión:</strong>  
+        Acciones, bonos, fondos mutuos, ETFs y bienes raíces.</p>
+        <p class="card-text"><strong>Regla clave:</strong>  
+        Diversifica tu cartera para minimizar riesgos y maximizar ganancias.</p>
+        <p class="card-text"><strong>Errores comunes:</strong>  
+        Invertir sin investigación, seguir modas del mercado y no tener paciencia.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tarjeta 3 -->
+  <div class="col-md-4 mb-4">
+    <div class="card h-100 shadow-sm">
+      <img src="https://static01.nyt.com/images/2021/10/30/business/29Adviser-illo-copy-esp-1/29Adviser-illo-articleLarge.png?quality=75&auto=webp&disable=upscale" class="card-img-top" alt="Deudas y crédito">
+      <div class="card-body">
+        <h5 class="card-title">Deudas y crédito</h5>
+        <p class="card-text"><strong>Cómo manejar deudas:</strong>  
+        Prioriza deudas con intereses altos, haz pagos a tiempo, evita endeudarte más de lo necesario.</p>
+        <p class="card-text"><strong>Crédito responsable:</strong>  
+        Mantén un historial limpio, revisa tu puntaje crediticio y usa tarjetas de crédito con moderación.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tarjeta 4 -->
+  <div class="col-md-4 mb-4">
+    <div class="card h-100 shadow-sm">
+      <img src="https://kata-software.com/wp-content/uploads/2023/12/piggy-bank-with-black-graduation-hat-coin-arrow-growing-interest-saving-money-education-web-banner-background-3d-illustration-1024x692.jpg" class="card-img-top" alt="Educación financiera">
+      <div class="card-body">
+        <h5 class="card-title">Educación financiera</h5>
+        <p class="card-text"><strong>Aprender sobre dinero:</strong>  
+        Libros, cursos online, podcasts y blogs de finanzas personales.</p>
+        <p class="card-text"><strong>Habilidades clave:</strong>  
+        Planificación, ahorro, inversión, control de gastos y comprensión de impuestos.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tarjeta 5 -->
+  <div class="col-md-4 mb-4">
+    <div class="card h-100 shadow-sm">
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSl9VODrrnB1KoDh70Atsewez7RhH318UISWA&s" class="card-img-top" alt="Seguros y protección">
+      <div class="card-body">
+        <h5 class="card-title">Seguros y protección</h5>
+        <p class="card-text"><strong>Tipos de seguros:</strong>  
+        Salud, vida, auto, hogar y seguros de viaje.</p>
+        <p class="card-text"><strong>Importancia:</strong>  
+        Protege tus finanzas ante imprevistos y reduce riesgos económicos.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tarjeta 6 -->
+  <div class="col-md-4 mb-4">
+    <div class="card h-100 shadow-sm">
+      <img src="data:image/jpeg;base64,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" class="card-img-top" alt="Metas financieras">
+      <div class="card-body">
+        <h5 class="card-title">Metas financieras</h5>
+        <p class="card-text"><strong>Cómo definir metas:</strong>  
+        Corto plazo (ahorrar para un viaje), mediano plazo (comprar auto), largo plazo (jubilación).</p>
+        <p class="card-text"><strong>Consejos:</strong>  
+        Sé específico, realista y revisa tus metas cada cierto tiempo.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+  <!-- Comentarios -->
+  <section id="comentarios" class="py-5">
+    <div class="container">
+      <h2 class="text-center mb-5">Comparte tu experiencia</h2>
+      <div class="row">
+        <div class="col-md-8 mx-auto">
+          <div class="card">
+            <div class="card-body">
+              <form>
+                <input type="text" class="form-control mb-2" placeholder="Nombre" required>
+                <input type="email" class="form-control mb-2" placeholder="Correo" required>
+                <textarea class="form-control mb-2" rows="3" placeholder="Comentario" required></textarea>
+                <button type="submit" class="btn btn-primary w-100">Enviar</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Modal Login -->
+ 
+
+<div class="modal fade" id="login" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title">Iniciar Sesión</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formLogin">
+          <div class="mb-3">
+            <label for="loginEmail" class="form-label">Correo</label>
+            <input type="email" class="form-control" id="loginEmail" placeholder="correo@ejemplo.com" required>
+          </div>
+          <div class="mb-3">
+            <label for="loginPass" class="form-label">Contraseña</label>
+            <input type="password" class="form-control" id="loginPass" placeholder="Contraseña" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Entrar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+
+<!-- Modal de registro FINAL CORREGIDO -->
+<div class="modal fade" id="registro" tabindex="-1" aria-labelledby="registroLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="registroLabel">Registrarse</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formRegistro">
+          <div class="mb-3">
+            <label for="nuevaCedula" class="form-label">Cédula (solo números)</label>
+            <input type="number" class="form-control" id="nuevaCedula" name="cedula" 
+                   placeholder="Ej: 1234567890" required min="1">
+            <small class="form-text text-muted">Ingrese solo números, mínimo 6 dígitos</small>
+          </div>
+          <div class="mb-3">
+            <label for="nuevoUsuario" class="form-label">Nombre completo</label>
+            <input type="text" class="form-control" id="nuevoUsuario" name="nombre" 
+                   placeholder="Ej: Juan Pérez" required>
+          </div>
+          <div class="mb-3">
+            <label for="nuevoEmail" class="form-label">Correo electrónico</label>
+            <input type="email" class="form-control" id="nuevoEmail" name="correo" 
+                   placeholder="ejemplo@correo.com" required>
+          </div>
+          <div class="mb-3">
+            <label for="nuevaClave" class="form-label">Contraseña</label>
+            <input type="password" class="form-control" id="nuevaClave" name="contrasena" 
+                   placeholder="Mínimo 4 caracteres" required minlength="4">
+          </div>
+          <button type="submit" class="btn btn-success w-100">
+            <span id="btnRegistrar">Registrar</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Preguntas Frecuentes -->
+<section id="faq" class="py-5 bg-light">
+  <div class="container">
+    <h2 class="text-center mb-4">Preguntas Frecuentes</h2>
+    <div class="accordion" id="faqAccordion">
+      
+      <!-- Pregunta 1 -->
+      <div class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#preg1">
+            ¿Debo registrarme para usar el simulador?
+          </button>
+        </h2>
+        <div id="preg1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+          <div class="accordion-body">
+            No es obligatorio, pero registrarte te permite guardar tus resultados.
+          </div>
+        </div>
+      </div>
+
+      <!-- Pregunta 2 -->
+      <div class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#preg2">
+            ¿Cómo calculo mi ahorro?
+          </button>
+        </h2>
+        <div id="preg2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+          <div class="accordion-body">
+            Solo ingresa tus ingresos, gastos y meta en el simulador.
+          </div>
+        </div>
+      </div>
+
+      <!-- Pregunta 3 NUEVA -->
+      <div class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#preg3">
+            ¿El simulador guarda mis datos automáticamente?
+          </button>
+        </h2>
+        <div id="preg3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+          <div class="accordion-body">
+            No, por seguridad tus datos no se guardan de forma automática. 
+            Si deseas conservar tu información debes registrarte en la plataforma.
+          </div>
+        </div>
+      </div>
+
+      <!-- Pregunta 4 NUEVA -->
+      <div class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#preg4">
+            ¿Puedo usar el simulador desde el celular?
+          </button>
+        </h2>
+        <div id="preg4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+          <div class="accordion-body">
+            Sí, la plataforma es 100% responsive, por lo que puedes acceder desde 
+            tu computador, tablet o celular sin problemas.
+          </div>
+        </div>
+      </div>
+
+      <!-- Pregunta 5 NUEVA -->
+      <div class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#preg5">
+            ¿El simulador también me da consejos personalizados de ahorro?
+          </button>
+        </h2>
+        <div id="preg5" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+          <div class="accordion-body">
+            Sí, según los datos que ingreses el sistema te muestra estimaciones 
+            y recomendaciones básicas para mejorar tu planificación financiera.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="bg-dark text-white text-center py-3">
+  © 2025 Simulador de Gastos y Ahorros
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const sidebar = document.getElementById("sidebar");
+  const toggleBtn = document.getElementById("toggleSidebar");
+  const links = document.querySelectorAll("#sidebar a");
+
+  // abrir/cerrar con el nombre
+  toggleBtn.addEventListener("click", function(e) {
+    e.preventDefault();
+    sidebar.classList.toggle("active");
+  });
+
+  // cerrar cuando se da click en un link
+  links.forEach(link => {
+    link.addEventListener("click", () => {
+      sidebar.classList.remove("active");
+    });
+  });
+
+  // Función para mostrar/ocultar el simulador
+  function toggleSimulador() {
+    const container = document.getElementById('simuladorContainer');
+    const btnTexto = document.getElementById('btnTexto');
+    if (container.style.display === 'none') {
+      container.style.display = 'block';
+      btnTexto.textContent = 'Cerrar Simulador';
+    } else {
+      container.style.display = 'none';
+      btnTexto.textContent = 'Abrir Simulador';
+    }
+  }
+
+  // Función calcular
+  function calcular() {
+    const ingresos = parseFloat(document.getElementById('ingresos').value);
+    const gastos = parseFloat(document.getElementById('gastos').value);
+    const meta = parseFloat(document.getElementById('meta').value);
+    if (ingresos && gastos && meta) {
+      const ahorroPosible = ingresos - gastos;
+      const mesesNecesarios = Math.ceil(meta / ahorroPosible);
+      const resultado = document.getElementById('resultado');
+      if (ahorroPosible > 0) {
+        resultado.innerHTML = `<strong>Resultados:</strong><br>
+          Puedes ahorrar $${ahorroPosible.toFixed(2)} por mes.<br>
+          Necesitarás aproximadamente ${mesesNecesarios} meses para alcanzar tu meta de $${meta}.`;
+        resultado.className = 'alert alert-success mt-4';
+      } else {
+        resultado.innerHTML = `<strong>¡Atención!</strong><br>
+          Tus gastos son mayores a tus ingresos. Necesitas reducir gastos o aumentar ingresos.`;
+        resultado.className = 'alert alert-warning mt-4';
+      }
+      resultado.style.display = 'block';
+    } else {
+      alert('Por favor, completa todos los campos con valores válidos.');
+    }
+  }
+</script>
+  <script src="js/script.js"></script>
+<script>
+document.getElementById("formRegistro").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+ const cedula = document.getElementById("nuevaCedula").value;
+const nombre = document.getElementById("nuevoUsuario").value;
+const correo = document.getElementById("nuevoEmail").value; // corregido
+const contrasena = document.getElementById("nuevaClave").value; // corregido
+
+
+  try {
+    const res = await fetch("/api/registrar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cedula, nombre, correo, contrasena })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      alert("✅ Usuario registrado con éxito");
+    } else {
+      alert("❌ Error: " + data.error);
+    }
+  } catch (err) {
+    alert("⚠️ Error en la petición: " + err.message);
+  }
+});
+
+// Reemplaza el script al final de tu index.html con este código:
+
+document.getElementById("formRegistro").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const cedula = document.getElementById("nuevaCedula").value;
+  const nombre = document.getElementById("nuevoUsuario").value;
+  const correo = document.getElementById("nuevoEmail").value;
+  const contrasena = document.getElementById("nuevaClave").value;
+
+  // Validaciones básicas
+  if (!cedula || !nombre || !correo || !contrasena) {
+    alert("❌ Por favor completa todos los campos");
+    return;
+  }
+
+  if (cedula.length < 6) {
+    alert("❌ La cédula debe tener al menos 6 dígitos");
+    return;
+  }
+
+  if (contrasena.length < 4) {
+    alert("❌ La contraseña debe tener al menos 4 caracteres");
+    return;
+  }
+
+  // Cambiar texto del botón mientras se procesa
+  const btnRegistrar = document.getElementById("btnRegistrar");
+  const textoOriginal = btnRegistrar.textContent;
+  btnRegistrar.textContent = "Registrando...";
+  btnRegistrar.disabled = true;
+
+  try {
+    const res = await fetch("/api/registrar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cedula, nombre, correo, contrasena })
+    });
+    
+    const data = await res.json();
+
+    if (data.success) {
+      alert("✅ Usuario registrado con éxito: " + data.mensaje);
+      document.getElementById("formRegistro").reset();
+      // Cerrar el modal
+      const modal = bootstrap.Modal.getInstance(document.getElementById('registro'));
+      modal.hide();
+    } else {
+      alert("❌ Error: " + data.error);
+    }
+  } catch (err) {
+    console.error("Error completo:", err);
+    alert("⚠️ Error de conexión. Verifica que el servidor esté funcionando.");
+  } finally {
+    // Restaurar el botón
+    btnRegistrar.textContent = textoOriginal;
+    btnRegistrar.disabled = false;
+  }
+});
+
+document.getElementById("formLogin").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const correo = document.getElementById("loginEmail").value;
+  const contrasena = document.getElementById("loginPass").value;
+
+  if (!correo || !contrasena) {
+    alert("❌ Por favor completa todos los campos");
+    return;
+  }
+
+  try {
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ correo, contrasena })
+    });
+    
+    const data = await res.json();
+
+    if (data.success) {
+      alert("✅ Bienvenido " + data.user.nombre);
+      document.getElementById("formLogin").reset();
+      // Cerrar el modal
+      const modal = bootstrap.Modal.getInstance(document.getElementById('login'));
+      modal.hide();
+    } else {
+      alert("❌ " + data.error);
+    }
+  } catch (err) {
+    console.error("Error completo:", err);
+    alert("⚠️ Error de conexión. Verifica que el servidor esté funcionando.");
+  }
+});
+
+</script>
+
+</body>
+</html>
